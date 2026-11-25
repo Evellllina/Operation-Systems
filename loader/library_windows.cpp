@@ -27,3 +27,10 @@ void close_library(Library library)
 {
     FreeLibrary(static_cast<HMODULE>(library));
 }
+
+// cmake -S . -B build/windows -G "Visual Studio 17 2022" -A x64
+// cmake --build build/windows --config Release
+// cd build/windows/Release
+
+// @('1 0 0.1', '2 3 4') | .\prog1.exe
+// @('1 0 0.1', '2 3 4', '0', '1 0 0.1', '2 3 4', '0', '2 3 4') | .\prog2.exe

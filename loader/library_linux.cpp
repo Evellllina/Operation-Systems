@@ -29,3 +29,11 @@ void close_library(Library library)
 {
     dlclose(library);
 }
+
+// cd ~/Operation_Systems/lab5
+// cmake -S . -B build/linux
+// cmake --build build/linux
+// cd build/linux
+
+// printf '%s\n' '1 0 0.1' '2 3 4' | ./prog1
+// printf '%s\n' '1 0 0.1' '2 3 4' 0 '1 0 0.1' '2 3 4' 0 '2 3 4' | ./prog2
