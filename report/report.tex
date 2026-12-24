@@ -1,0 +1,90 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[russian]{babel}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{geometry}
+\geometry{top=2cm,bottom=2cm,left=3cm,right=1.5cm}
+\usepackage{graphicx}
+\begin{document}
+\begin{titlepage}
+\begin{center}
+\Large\textbf{МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ\\РОССИЙСКОЙ ФЕДЕРАЦИИ}\\
+\vspace{1cm}
+\includegraphics[width=\textwidth]{mai-header.png}\\
+\vspace{2cm}
+\Large\textbf{Отчёт по лабораторной работе № 1}\\
+\vspace{0.5cm}
+\large\textbf{Диагностика системных вызовов}\\
+\vspace{3cm}
+\begin{flushright}
+\normalsize\textbf{Выполнила:} студентка группы М8О-203БВ-25\\
+Петрова Эвелина\\
+\textbf{Преподаватель:} Миронов Евгений Сергеевич
+
+\end{flushright}
+\vfill
+\large Москва, 2026
+\end{center}
+\end{titlepage}
+
+\section*{1. Цель работы}
+Составить профиль системных вызовов сторонней программы и проследить, какие системные вызовы обеспечивают работу лабораторных № 2--8.
+
+\section*{2. Профиль GNU grep}
+Среда эксперимента --- Ubuntu WSL, средство диагностики --- \texttt{strace}.
+Проверялась команда \texttt{grep -n error input.txt}. Вход содержал три строки.
+Программа вывела совпадения с номерами строк 1 и 3. В запуске с
+\texttt{strace -c} зафиксировано 149 вызовов, включая 37 вызовов
+\texttt{openat} и один \texttt{write}. Полная трасса показывает,
+с какими файлами выполнялись операции.
+
+\begin{description}
+\item[Процесс.] \texttt{execve} запускает программу.
+Код 0 в вызове \texttt{exit\_group} означает успешное завершение.
+\item[Чтение входа.] \texttt{openat} открывает файл \texttt{input.txt},
+\texttt{fstat} получает сведения о файле, \texttt{read} читает данные,
+\texttt{close} освобождает дескриптор.
+\item[Вывод.] В трассе \texttt{write(1, ..., 41) = 41} записывает обе
+найденные строки в стандартный вывод. Сопоставление текста с шаблоном выполняется
+в пользовательском коде.
+\item[Подготовка среды и память.] Вызовы \texttt{openat} и \texttt{mmap}
+участвуют в загрузке библиотек и данных локали. \texttt{mprotect} меняет права
+участков памяти, \texttt{munmap} убирает отображения, а \texttt{brk} меняет
+границу кучи.
+\end{description}
+
+\section*{3. Сводка по лабораторным}
+Все запуски выполнены с \texttt{strace -f}, чтобы видеть дочерние процессы
+и потоки.
+\begin{description}
+\item[ЛР 2.] \texttt{pipe2} создаёт каналы передачи строк, \texttt{clone}
+и \texttt{execve} запускают дочерние программы, \texttt{read}/\texttt{write}
+переносят данные, а \texttt{wait4} ожидает завершения. В проверке короткая
+и длинная строки ушли разным получателям.
+\item[ЛР 3.] \texttt{clone3} с флагом \texttt{CLONE\_THREAD} создаёт рабочие
+потоки параллельной сортировки, а \texttt{futex} участвует в ожидании при
+синхронизации. Проверялся запуск с двумя рабочими потоками.
+\item[ЛР 4.] \texttt{openat} открывает файлы каналов, \texttt{ftruncate}
+задаёт размер, а \texttt{mmap} с флагом \texttt{MAP\_SHARED} отображает
+область в память обоих процессов. По ней передаются строки двум обработчикам.
+\item[ЛР 5.] \texttt{openat} и \texttt{mmap} подготавливают загрузку
+\texttt{.so}. После команды \texttt{0} в трассе появляется открытие
+\texttt{libimpl2.so}, а площадь меняется с 12 на 6.
+\item[ЛР 6--8.] \texttt{clone3} и \texttt{execve} участвуют в запуске
+воркеров, \texttt{socket(AF\_UNIX, ...)}, \texttt{bind} и \texttt{connect}
+обеспечивают локальный обмен ZeroMQ. \texttt{kill} и \texttt{wait4}
+завершают и освобождают рабочий процесс. Запись ключа, чтение и \texttt{ping}
+прошли по маршруту через родителя.
+\end{description}
+
+\section*{4. Воспроизведение и вывод}
+Команда \texttt{bash trace.sh} запускает профиль \texttt{grep} и готовые
+Linux-сборки из соседних папок. Результаты сохраняются в
+\texttt{build/traces}. Переменной \texttt{STRACE} можно задать путь к
+локально распакованному инструменту.
+Трассировка показывает, как действия программ превращаются в операции ядра.
+Например, вызов \texttt{fork} в исходнике может наблюдаться как \texttt{clone},
+а загрузка через \texttt{dlopen} видна по операциям с файлом и памятью.
+\end{document}
